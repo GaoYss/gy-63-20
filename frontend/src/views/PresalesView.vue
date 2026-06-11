@@ -26,7 +26,10 @@
             <div :style="{ width: `${(presale.reserved / presale.quota) * 100}%` }"></div>
           </div>
           <small>已预约 {{ presale.reserved }} / {{ presale.quota }}，{{ presale.pickup_date }} 提货</small>
-          <button class="secondary-button" @click="reserve(presale.id)">预约一份</button>
+          <div class="reserve-row">
+            <input v-model.number="reserveQuantities[presale.id]" min="1" type="number" class="quantity-input" />
+            <button class="secondary-button" @click="reserve(presale.id)">预约</button>
+          </div>
         </article>
       </div>
       <div class="order-list">
@@ -35,8 +38,12 @@
           <div>
             <strong>订单 #{{ order.id }}</strong>
             <span>{{ memberName(order.member_id) }} · {{ presaleName(order.presale_id) }}</span>
+            <span :class="['order-status', order.status]">{{ statusLabel(order.status) }}</span>
           </div>
-          <b>￥{{ order.amount }} / {{ order.quantity }}份</b>
+          <div class="order-actions">
+            <b>￥{{ order.amount }} / {{ order.quantity }}份</b>
+            <button v-if="order.status === 'reserved'" class="cancel-button" @click="cancelOrder(order.id)">取消</button>
+          </div>
         </article>
         <EmptyState v-if="!orders.length" text="暂无预约订单" />
       </div>
@@ -84,6 +91,7 @@ const members = ref([...fallbackMembers])
 const orders = ref([])
 const message = ref('')
 const messageType = ref('success')
+const reserveQuantities = reactive({})
 const form = reactive({
   title: '',
   fruit_name: '',
@@ -134,8 +142,15 @@ async function submit() {
 }
 
 async function reserve(presaleId) {
+  const quantity = reserveQuantities[presaleId] || 1
+  if (quantity <= 0) {
+    message.value = '预售下单数量必须大于零'
+    messageType.value = 'error'
+    return
+  }
   try {
-    await presaleApi.reserve({ member_id: members.value[0]?.id || 1, presale_id: presaleId, quantity: 1 })
+    await presaleApi.reserve({ member_id: members.value[0]?.id || 1, presale_id: presaleId, quantity })
+    reserveQuantities[presaleId] = 1
     message.value = '预约成功'
     messageType.value = 'success'
     await loadData()
@@ -143,6 +158,23 @@ async function reserve(presaleId) {
     message.value = error.message
     messageType.value = 'error'
   }
+}
+
+async function cancelOrder(orderId) {
+  try {
+    await presaleApi.cancel(orderId)
+    message.value = '订单已取消，名额已释放'
+    messageType.value = 'success'
+    await loadData()
+  } catch (error) {
+    message.value = error.message
+    messageType.value = 'error'
+  }
+}
+
+function statusLabel(status) {
+  const map = { reserved: '已预约', cancelled: '已取消' }
+  return map[status] || status
 }
 
 function memberName(memberId) {

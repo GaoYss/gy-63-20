@@ -5,4 +5,5 @@ export const presaleApi = {
   create: (payload) => http.post('/presales', payload),
   reserve: (payload) => http.post('/presales/orders', payload),
   orders: () => http.get('/presales/orders'),
+  cancel: (orderId) => http.patch(`/presales/orders/${orderId}`),
 }

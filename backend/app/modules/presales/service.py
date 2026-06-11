@@ -62,10 +62,14 @@ def cancel_order(order_id: int) -> PresaleOrder:
     if order["status"] != "reserved":
         raise HTTPException(status_code=400, detail="只能取消有效订单")
 
-    order["status"] = "cancelled"
     presale = store.presales.get(order["presale_id"])
     if presale:
+        if presale["reserved"] < order["quantity"]:
+            raise HTTPException(
+                status_code=500,
+                detail=f"数据异常：已预约数({presale['reserved']})小于订单数量({order['quantity']})，无法释放名额",
+            )
         presale["reserved"] -= order["quantity"]
-        if presale["reserved"] < 0:
-            presale["reserved"] = 0
+
+    order["status"] = "cancelled"
     return PresaleOrder(**order)

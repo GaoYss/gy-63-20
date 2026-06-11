@@ -12,6 +12,16 @@
       <div class="panel-header">
         <h2>预售活动</h2>
       </div>
+      <div class="member-select-row">
+        <label>
+          <span>预约会员</span>
+          <select v-model="selectedMemberId" class="member-select">
+            <option v-for="member in members" :key="member.id" :value="member.id">
+              {{ member.name }}
+            </option>
+          </select>
+        </label>
+      </div>
       <div class="card-grid">
         <article v-for="presale in presales" :key="presale.id" class="presale-card">
           <div>
@@ -103,6 +113,7 @@ const message = ref('')
 const messageType = ref('success')
 const reserveQuantities = reactive({})
 const quantityErrors = reactive({})
+const selectedMemberId = ref(null)
 const form = reactive({
   title: '',
   fruit_name: '',
@@ -127,6 +138,9 @@ async function loadData() {
   presales.value = keepList(presaleList, presales.value)
   members.value = keepList(memberList, members.value)
   orders.value = Array.isArray(orderList) ? orderList : orders.value
+  if (!selectedMemberId.value && members.value.length > 0) {
+    selectedMemberId.value = members.value[0].id
+  }
 }
 
 async function submit() {
@@ -216,8 +230,13 @@ async function reserve(presaleId) {
     messageType.value = 'error'
     return
   }
+  if (!selectedMemberId.value) {
+    message.value = '请先选择预约会员'
+    messageType.value = 'error'
+    return
+  }
   try {
-    await presaleApi.reserve({ member_id: members.value[0]?.id || 1, presale_id: presaleId, quantity })
+    await presaleApi.reserve({ member_id: selectedMemberId.value, presale_id: presaleId, quantity })
     reserveQuantities[presaleId] = 1
     message.value = '预约成功'
     messageType.value = 'success'

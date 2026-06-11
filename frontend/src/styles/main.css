@@ -389,6 +389,13 @@ select {
   font-weight: 800;
 }
 
+.message-banner.info {
+  background: #e8f3e4;
+  color: #1a6b1f;
+  border: 2px solid #2f7d32;
+  font-weight: 800;
+}
+
 .empty-state {
   display: grid;
   place-items: center;
@@ -442,6 +449,39 @@ select {
 .presale-card {
   display: grid;
   gap: 12px;
+}
+
+.presale-title-row {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 8px;
+}
+
+.presale-title-row strong {
+  display: block;
+}
+
+.reserved-badge {
+  display: inline-block;
+  padding: 2px 10px;
+  border-radius: 999px;
+  background: #2f7d32;
+  color: #fff;
+  font-size: 12px;
+  font-weight: 800;
+  white-space: nowrap;
+  flex-shrink: 0;
+}
+
+.reserved-hint {
+  padding: 6px 10px;
+  border-radius: 6px;
+  background: #e8f3e4;
+  color: #236229;
+  font-size: 13px;
+  font-weight: 700;
+  text-align: center;
 }
 
 .reward-meta,

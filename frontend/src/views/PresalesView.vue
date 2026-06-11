@@ -24,10 +24,11 @@
       </div>
       <div class="card-grid">
         <article v-for="presale in presales" :key="presale.id" class="presale-card">
-          <div>
+          <div class="presale-title-row">
             <strong>{{ presale.title }}</strong>
-            <span>{{ presale.start_date }} 至 {{ presale.end_date }}</span>
+            <span v-if="isAlreadyReserved(presale.id)" class="reserved-badge">已预约</span>
           </div>
+          <span>{{ presale.start_date }} 至 {{ presale.end_date }}</span>
           <div class="price-row">
             <b>￥{{ presale.price }}</b>
             <span>原价 ￥{{ presale.original_price }}</span>
@@ -36,7 +37,8 @@
             <div :style="{ width: `${(presale.reserved / presale.quota) * 100}%` }"></div>
           </div>
           <small>已预约 {{ presale.reserved }} / {{ presale.quota }}，{{ presale.pickup_date }} 提货</small>
-          <div class="reserve-row">
+          <div v-if="isAlreadyReserved(presale.id)" class="reserved-hint">该会员已预约此活动</div>
+          <div v-else class="reserve-row">
             <input
               v-model.number="reserveQuantities[presale.id]"
               min="1"
@@ -49,7 +51,7 @@
             />
             <button class="secondary-button" :disabled="isQuantityInvalid(presale.id)" @click="reserve(presale.id)">预约</button>
           </div>
-          <small v-if="isQuantityInvalid(presale.id)" class="quantity-error">{{ quantityErrorText(presale.id) }}</small>
+          <small v-if="!isAlreadyReserved(presale.id) && isQuantityInvalid(presale.id)" class="quantity-error">{{ quantityErrorText(presale.id) }}</small>
         </article>
       </div>
       <div class="order-list">
@@ -166,6 +168,13 @@ async function submit() {
   }
 }
 
+function isAlreadyReserved(presaleId) {
+  if (!selectedMemberId.value) return false
+  return orders.value.some(
+    (o) => o.member_id === selectedMemberId.value && o.presale_id === presaleId && o.status === 'reserved'
+  )
+}
+
 function ensureQuantityInit(presaleId) {
   if (reserveQuantities[presaleId] === undefined || reserveQuantities[presaleId] === null) {
     reserveQuantities[presaleId] = 1
@@ -243,7 +252,13 @@ async function reserve(presaleId) {
     await loadData()
   } catch (error) {
     message.value = error.message
-    messageType.value = error.status === 500 ? 'warning' : 'error'
+    if (error.status === 409) {
+      messageType.value = 'info'
+    } else if (error.status === 500) {
+      messageType.value = 'warning'
+    } else {
+      messageType.value = 'error'
+    }
   }
 }
 
@@ -255,7 +270,11 @@ async function cancelOrder(orderId) {
     await loadData()
   } catch (error) {
     message.value = error.message
-    messageType.value = error.status === 500 ? 'warning' : 'error'
+    if (error.status === 500) {
+      messageType.value = 'warning'
+    } else {
+      messageType.value = 'error'
+    }
   }
 }
 

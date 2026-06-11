@@ -352,6 +352,12 @@ select {
   font-weight: 800;
 }
 
+.primary-button:disabled,
+.secondary-button:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+
 .primary-button {
   background: #2f7d32;
   color: #fff;
@@ -477,6 +483,17 @@ select {
 .quantity-input {
   width: 72px;
   text-align: center;
+}
+
+.quantity-input.input-error {
+  border-color: #b42318;
+  background: #fff1f0;
+}
+
+.quantity-error {
+  color: #b42318;
+  font-size: 12px;
+  margin-top: -4px;
 }
 
 .order-actions {

@@ -27,9 +27,19 @@
           </div>
           <small>已预约 {{ presale.reserved }} / {{ presale.quota }}，{{ presale.pickup_date }} 提货</small>
           <div class="reserve-row">
-            <input v-model.number="reserveQuantities[presale.id]" min="1" type="number" class="quantity-input" />
-            <button class="secondary-button" @click="reserve(presale.id)">预约</button>
+            <input
+              v-model.number="reserveQuantities[presale.id]"
+              min="1"
+              step="1"
+              type="number"
+              class="quantity-input"
+              :class="{ 'input-error': isQuantityInvalid(presale.id) }"
+              @input="validateQuantityInput(presale.id, $event)"
+              @keypress="preventNonIntegerKey"
+            />
+            <button class="secondary-button" :disabled="isQuantityInvalid(presale.id)" @click="reserve(presale.id)">预约</button>
           </div>
+          <small v-if="isQuantityInvalid(presale.id)" class="quantity-error">{{ quantityErrorText(presale.id) }}</small>
         </article>
       </div>
       <div class="order-list">
@@ -92,6 +102,7 @@ const orders = ref([])
 const message = ref('')
 const messageType = ref('success')
 const reserveQuantities = reactive({})
+const quantityErrors = reactive({})
 const form = reactive({
   title: '',
   fruit_name: '',
@@ -141,10 +152,67 @@ async function submit() {
   }
 }
 
+function ensureQuantityInit(presaleId) {
+  if (reserveQuantities[presaleId] === undefined || reserveQuantities[presaleId] === null) {
+    reserveQuantities[presaleId] = 1
+  }
+}
+
+function isPositiveInteger(val) {
+  if (val === undefined || val === null || val === '') return false
+  const n = Number(val)
+  return Number.isInteger(n) && n > 0
+}
+
+function isQuantityInvalid(presaleId) {
+  ensureQuantityInit(presaleId)
+  return !isPositiveInteger(reserveQuantities[presaleId])
+}
+
+function quantityErrorText(presaleId) {
+  ensureQuantityInit(presaleId)
+  const val = reserveQuantities[presaleId]
+  if (val === undefined || val === null || val === '') return '请输入数量'
+  const n = Number(val)
+  if (isNaN(n)) return '请输入有效数字'
+  if (!Number.isInteger(n)) return '数量必须是整数'
+  if (n <= 0) return '预售下单数量必须大于零'
+  return '数量无效'
+}
+
+function preventNonIntegerKey(e) {
+  const allowedKeys = ['0', '1', '2', '3', '4', '5', '6', '7', '8', '9']
+  if (e.key && !allowedKeys.includes(e.key) && !['Backspace', 'Delete', 'ArrowLeft', 'ArrowRight', 'Tab'].includes(e.key)) {
+    e.preventDefault()
+  }
+}
+
+function validateQuantityInput(presaleId, e) {
+  ensureQuantityInit(presaleId)
+  const val = e.target.value
+  if (val === '' || val === null || val === undefined) {
+    quantityErrors[presaleId] = true
+    return
+  }
+  const n = Number(val)
+  if (isNaN(n) || !Number.isInteger(n) || n <= 0) {
+    quantityErrors[presaleId] = true
+  } else {
+    quantityErrors[presaleId] = false
+  }
+}
+
 async function reserve(presaleId) {
-  const quantity = reserveQuantities[presaleId] || 1
-  if (quantity <= 0) {
-    message.value = '预售下单数量必须大于零'
+  ensureQuantityInit(presaleId)
+  const raw = reserveQuantities[presaleId]
+  const quantity = Number(raw)
+  if (!isPositiveInteger(raw)) {
+    message.value = isPositiveInteger(quantity) ? '预售下单数量必须大于零' : '请输入有效的正整数数量'
+    if (!isPositiveInteger(quantity)) {
+      if (isNaN(quantity)) message.value = '请输入有效数字'
+      else if (!Number.isInteger(quantity)) message.value = '数量必须是整数，不能输入小数'
+      else if (quantity <= 0) message.value = '预售下单数量必须大于零'
+    }
     messageType.value = 'error'
     return
   }

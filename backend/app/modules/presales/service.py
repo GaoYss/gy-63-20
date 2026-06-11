@@ -24,6 +24,8 @@ def create_presale(payload: PresaleCreate) -> Presale:
 def reserve_presale(payload: PresaleOrderCreate) -> PresaleOrder:
     if payload.quantity <= 0:
         raise HTTPException(status_code=400, detail="预售下单数量必须大于零")
+    if not isinstance(payload.quantity, int) or payload.quantity != int(payload.quantity):
+        raise HTTPException(status_code=400, detail="预售下单数量必须是正整数")
 
     member = store.members.get(payload.member_id)
     presale = store.presales.get(payload.presale_id)
@@ -32,15 +34,11 @@ def reserve_presale(payload: PresaleOrderCreate) -> PresaleOrder:
     if not presale:
         raise HTTPException(status_code=404, detail="预售活动不存在")
 
-    active_reserved = sum(
-        o["quantity"] for o in store.presale_orders
-        if o["presale_id"] == payload.presale_id and o["status"] == "reserved"
-    )
-    remaining = presale["quota"] - active_reserved
+    remaining = presale["quota"] - presale["reserved"]
     if payload.quantity > remaining:
         raise HTTPException(status_code=400, detail="预售名额不足")
 
-    presale["reserved"] = active_reserved + payload.quantity
+    presale["reserved"] += payload.quantity
     order = {
         "id": store.next_order_id(),
         "member_id": payload.member_id,
@@ -67,9 +65,7 @@ def cancel_order(order_id: int) -> PresaleOrder:
     order["status"] = "cancelled"
     presale = store.presales.get(order["presale_id"])
     if presale:
-        active_reserved = sum(
-            o["quantity"] for o in store.presale_orders
-            if o["presale_id"] == order["presale_id"] and o["status"] == "reserved"
-        )
-        presale["reserved"] = active_reserved
+        presale["reserved"] -= order["quantity"]
+        if presale["reserved"] < 0:
+            presale["reserved"] = 0
     return PresaleOrder(**order)

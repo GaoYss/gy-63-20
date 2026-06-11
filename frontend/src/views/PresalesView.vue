@@ -243,7 +243,7 @@ async function reserve(presaleId) {
     await loadData()
   } catch (error) {
     message.value = error.message
-    messageType.value = 'error'
+    messageType.value = error.status === 500 ? 'warning' : 'error'
   }
 }
 
@@ -255,7 +255,7 @@ async function cancelOrder(orderId) {
     await loadData()
   } catch (error) {
     message.value = error.message
-    messageType.value = 'error'
+    messageType.value = error.status === 500 ? 'warning' : 'error'
   }
 }
 

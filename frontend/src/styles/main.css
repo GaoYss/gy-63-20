@@ -382,6 +382,13 @@ select {
   color: #b42318;
 }
 
+.message-banner.warning {
+  background: #fff8e1;
+  color: #92400e;
+  border: 2px solid #f59e0b;
+  font-weight: 800;
+}
+
 .empty-state {
   display: grid;
   place-items: center;

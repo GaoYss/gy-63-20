@@ -34,6 +34,10 @@ def reserve_presale(payload: PresaleOrderCreate) -> PresaleOrder:
     if not presale:
         raise HTTPException(status_code=404, detail="预售活动不存在")
 
+    for o in store.presale_orders:
+        if o["member_id"] == payload.member_id and o["presale_id"] == payload.presale_id and o["status"] == "reserved":
+            raise HTTPException(status_code=409, detail="您已预约过该活动，无法重复预约")
+
     remaining = presale["quota"] - presale["reserved"]
     if payload.quantity > remaining:
         raise HTTPException(status_code=400, detail="预售名额不足")
